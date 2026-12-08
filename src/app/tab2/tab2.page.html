@@ -1,17 +1,132 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>
-      Tab 2
-    </ion-title>
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>📊 Diagnóstico y Depuración</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 2</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding">
 
-  <app-explore-container name="Tab 2 page"></app-explore-container>
+  <!-- Información del Emulador / Dispositivo -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>
+        <ion-icon name="phone-portrait-outline"></ion-icon>
+        Entorno de Ejecución
+      </ion-card-title>
+      <ion-card-subtitle>Plataforma, emulador y simulación de red</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-list lines="full">
+        <ion-item>
+          <ion-label>Plataforma Capacitor</ion-label>
+          <ion-badge color="primary" slot="end">{{ entorno.plataforma | uppercase }}</ion-badge>
+        </ion-item>
+        <ion-item>
+          <ion-label>Resolución de Viewport</ion-label>
+          <ion-badge color="medium" slot="end">{{ entorno.pantalla }}</ion-badge>
+        </ion-item>
+        <ion-item>
+          <ion-label>Web Crypto API (AES-GCM / PBKDF2)</ion-label>
+          <ion-badge [color]="entorno.webCryptoDisponible ? 'success' : 'danger'" slot="end">
+            {{ entorno.webCryptoDisponible ? 'Activo' : 'No disponible' }}
+          </ion-badge>
+        </ion-item>
+        <ion-item>
+          <ion-icon [name]="api.estaEnLinea ? 'wifi-outline' : 'cloud-offline-outline'" slot="start"
+            [color]="api.estaEnLinea ? 'success' : 'danger'"></ion-icon>
+          <ion-label>
+            <h3>Simular conectividad de red</h3>
+            <p>Prueba el modo offline / recuperación en emulador</p>
+          </ion-label>
+          <ion-toggle
+            [checked]="api.estaEnLinea"
+            (ionChange)="alternarRedSimulada($event.detail.checked)"
+            aria-label="Simular conectividad">
+          </ion-toggle>
+        </ion-item>
+      </ion-list>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Métricas de Rendimiento -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>
+        <ion-icon name="speedometer-outline"></ion-icon>
+        Métricas de Rendimiento (ms)
+      </ion-card-title>
+      <ion-card-subtitle>Latencia medida con performance.now() en periféricos, API y cifrado</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      @if (metricas.length === 0) {
+        <p class="vacio">
+          Aún no hay métricas registradas. Crea, sincroniza o audita tareas para perfilar tiempos.
+        </p>
+      } @else {
+        <ion-list lines="full">
+          @for (m of metricas; track m.operacion) {
+            <ion-item>
+              <ion-label>
+                <h3>{{ m.operacion }}</h3>
+                <p>{{ m.categoria }} · {{ m.ejecuciones }} ejec. · Máx: {{ m.maxMs }} ms</p>
+              </ion-label>
+              <ion-badge color="secondary" slot="end">Prom: {{ m.promedioMs }} ms</ion-badge>
+            </ion-item>
+          }
+        </ion-list>
+      }
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Consola de Depuración en Vivo -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>
+        <ion-icon name="bug-outline"></ion-icon>
+        Consola de Depuración ({{ logs.length }})
+      </ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-segment [value]="filtroNivel" (ionChange)="cambiarFiltro($event.detail.value)">
+        <ion-segment-button value="todos"><ion-label>Todos</ion-label></ion-segment-button>
+        <ion-segment-button value="info"><ion-label>Info</ion-label></ion-segment-button>
+        <ion-segment-button value="security"><ion-label>Seg.</ion-label></ion-segment-button>
+        <ion-segment-button value="error"><ion-label>Error</ion-label></ion-segment-button>
+      </ion-segment>
+
+      <div class="acciones-log">
+        <ion-button size="small" fill="outline" (click)="actualizarDatos()">
+          <ion-icon name="refresh-outline" slot="start"></ion-icon>
+          Actualizar
+        </ion-button>
+        <ion-button size="small" color="danger" fill="outline" (click)="limpiarLogs()">
+          <ion-icon name="trash-outline" slot="start"></ion-icon>
+          Limpiar
+        </ion-button>
+      </div>
+
+      @if (logs.length === 0) {
+        <p class="vacio">No hay eventos registrados para este filtro.</p>
+      } @else {
+        <ion-list lines="full">
+          @for (log of logs; track log.id) {
+            <ion-item>
+              <ion-label class="log-item">
+                <div class="log-header">
+                  <ion-badge [color]="colorNivel(log.nivel)">{{ log.nivel | uppercase }}</ion-badge>
+                  <span class="log-cat">{{ log.categoria }}</span>
+                  <span class="log-hora">{{ log.fecha | date:'HH:mm:ss' }}</span>
+                </div>
+                <p class="log-msg">{{ log.mensaje }}</p>
+                @if (log.detalle) {
+                  <p class="log-det">{{ log.detalle }}</p>
+                }
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+      }
+    </ion-card-content>
+  </ion-card>
+
 </ion-content>

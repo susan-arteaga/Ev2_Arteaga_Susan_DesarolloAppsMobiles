@@ -1,11 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
   <meta charset="utf-8" />
-  <title>Ionic App</title>
+  <title>MyApp · Tareas Seguras</title>
 
   <base href="/" />
+
+  <!-- Política de Seguridad de Contenidos (CSP) contra XSS y cargas no autorizadas -->
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self' capacitor://localhost http://localhost:* https://localhost:*;
+             script-src 'self' 'unsafe-inline';
+             style-src 'self' 'unsafe-inline';
+             img-src 'self' data: blob: https:;
+             connect-src 'self' https://jsonplaceholder.typicode.com https://*.googleapis.com https://*.firebaseio.com ws://localhost:* http://localhost:*;
+             font-src 'self' data:;
+             object-src 'none';
+             base-uri 'self';"
+  />
 
   <meta name="color-scheme" content="light dark" />
   <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />

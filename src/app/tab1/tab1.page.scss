@@ -4,11 +4,44 @@
   font-style: italic;
 }
 
+.estado-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.estado-chips {
+  display: flex;
+  gap: 4px;
+
+  ion-chip {
+    margin: 0;
+    height: 26px;
+    font-size: 0.72rem;
+  }
+}
+
+.sync-toggle-item {
+  --border-radius: 10px;
+  --background: rgba(var(--ion-color-primary-rgb), 0.06);
+  margin-bottom: 8px;
+
+  h3 {
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  p {
+    font-size: 0.75rem;
+  }
+}
 
 .tarea-label {
   overflow: visible !important;
 }
-
 
 .tarea-fila {
   display: flex;
@@ -19,6 +52,8 @@
 
 .tarea-texto {
   flex: 1;
+  white-space: normal;
+  margin-left: 8px;
 
   h2 {
     font-weight: bold;
@@ -39,20 +74,10 @@
   gap: 4px;
 }
 
-
 .editando {
   --border-color: var(--ion-color-warning);
   --border-width: 2px;
   --background: rgba(var(--ion-color-warning-rgb), 0.08);
-}
-
-
-// ===== PARTE 2: foto, ubicación y estado =====
-
-
-.tarea-texto {
-  white-space: normal;
-  margin-left: 8px;
 }
 
 .tarea-miniatura {
@@ -66,6 +91,7 @@
 .tarea-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px !important;
   font-size: 0.75rem !important;
@@ -100,6 +126,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 4px 8px;
+  margin: 0 4px;
   font-size: 0.9rem;
 }

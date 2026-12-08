@@ -8,7 +8,11 @@ describe('LoginPage', () => {
   let component: LoginPage;
   let fixture: ComponentFixture<LoginPage>;
 
-  const authMock = { registrar: vi.fn(), iniciarSesion: vi.fn() };
+  const authMock = {
+    proveedorActivo: 'local-pbkdf2' as const,
+    registrar: vi.fn(),
+    iniciarSesion: vi.fn(),
+  };
   const navMock = { navigateRoot: vi.fn().mockResolvedValue(true) };
 
   beforeEach(() => {
@@ -25,18 +29,19 @@ describe('LoginPage', () => {
     fixture.detectChanges();
   });
 
-  it('debe crearse la página', () => {
+  it('debe crearse la página y mostrar el proveedor de seguridad activo', () => {
     expect(component).toBeTruthy();
+    expect(component.etiquetaProveedor).toContain('PBKDF2');
   });
 
   it('debe iniciar sesión y redirigir a las tareas', async () => {
     authMock.iniciarSesion.mockResolvedValue(undefined);
     component.usuario = 'ana';
-    component.password = '1234';
+    component.password = 'Segura2026!';
 
     await component.enviar();
 
-    expect(authMock.iniciarSesion).toHaveBeenCalledWith('ana', '1234');
+    expect(authMock.iniciarSesion).toHaveBeenCalledWith('ana', 'Segura2026!');
     expect(navMock.navigateRoot).toHaveBeenCalledWith('/tabs/tab1');
   });
 
@@ -51,11 +56,13 @@ describe('LoginPage', () => {
     expect(navMock.navigateRoot).not.toHaveBeenCalled();
   });
 
-  it('debe validar que las contraseñas coincidan al registrarse', async () => {
+  it('debe validar que las contraseñas coincidan al registrarse y evaluar fortaleza', async () => {
     component.cambiarModo();
     component.usuario = 'ana';
-    component.password = '1234';
-    component.confirmarPassword = '9999';
+    component.password = 'Segura2026!';
+    component.confirmarPassword = 'OtraPassword1!';
+
+    expect(component.fortaleza.nivel).toBe('fuerte');
 
     await component.enviar();
 

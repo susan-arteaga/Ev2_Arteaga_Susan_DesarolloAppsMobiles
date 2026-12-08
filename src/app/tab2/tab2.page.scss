@@ -1,0 +1,54 @@
+ion-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+}
+
+.vacio {
+  text-align: center;
+  color: var(--ion-color-medium);
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+.acciones-log {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.log-item {
+  white-space: normal !important;
+}
+
+.log-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.72rem;
+}
+
+.log-cat {
+  font-weight: 600;
+  color: var(--ion-color-medium-shade);
+}
+
+.log-hora {
+  margin-left: auto;
+  color: var(--ion-color-medium);
+}
+
+.log-msg {
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.log-det {
+  font-size: 0.72rem;
+  color: var(--ion-color-danger);
+  margin: 2px 0 0;
+  word-break: break-word;
+}

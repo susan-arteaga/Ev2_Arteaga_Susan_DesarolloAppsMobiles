@@ -4,11 +4,12 @@ import { CommonModule } from '@angular/common';
 import {
   IonHeader, IonToolbar, IonTitle, IonContent,
   IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
-  IonItem, IonInput, IonButton, IonIcon, IonText, NavController
+  IonItem, IonInput, IonButton, IonIcon, IonText, IonBadge, IonProgressBar, NavController
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { logInOutline, personAddOutline } from 'ionicons/icons';
+import { logInOutline, personAddOutline, shieldCheckmarkOutline, lockClosedOutline } from 'ionicons/icons';
 import { AuthService } from '../services/auth.service';
+import { CifradoService, FortalezaPassword } from '../services/cifrado.service';
 
 @Component({
   selector: 'app-login',
@@ -18,11 +19,12 @@ import { AuthService } from '../services/auth.service';
     FormsModule, CommonModule,
     IonHeader, IonToolbar, IonTitle, IonContent,
     IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
-    IonItem, IonInput, IonButton, IonIcon, IonText
+    IonItem, IonInput, IonButton, IonIcon, IonText, IonBadge, IonProgressBar
   ],
 })
 export class LoginPage {
-  private auth = inject(AuthService);
+  auth = inject(AuthService);
+  private cifrado = inject(CifradoService);
   private navCtrl = inject(NavController);
 
   modoRegistro = false;  // false = iniciar sesión, true = crear cuenta
@@ -33,7 +35,30 @@ export class LoginPage {
   cargando = false;
 
   constructor() {
-    addIcons({ logInOutline, personAddOutline });
+    addIcons({ logInOutline, personAddOutline, shieldCheckmarkOutline, lockClosedOutline });
+  }
+
+  get fortaleza(): FortalezaPassword {
+    return this.cifrado.evaluarFortalezaPassword(this.password);
+  }
+
+  get colorFortaleza(): string {
+    switch (this.fortaleza.nivel) {
+      case 'fuerte':
+        return 'success';
+      case 'media':
+        return 'primary';
+      case 'debil':
+        return 'warning';
+      default:
+        return 'danger';
+    }
+  }
+
+  get etiquetaProveedor(): string {
+    return this.auth.proveedorActivo === 'firebase'
+      ? 'Firebase Authentication'
+      : 'Local Seguro · PBKDF2 + AES-256-GCM';
   }
 
   cambiarModo() {

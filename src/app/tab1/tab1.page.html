@@ -3,15 +3,15 @@
     <ion-title>📝 Mis Tareas</ion-title>
     <ion-buttons slot="end">
       <!-- Importar tareas desde la API externa -->
-      <ion-button (click)="importarTareas()" [disabled]="cargando" title="Importar desde API">
+      <ion-button (click)="importarTareas()" [disabled]="cargando" title="Importar desde API" data-testid="btn-importar-api">
         <ion-icon slot="icon-only" name="cloud-download-outline"></ion-icon>
       </ion-button>
       <!-- Sincronizar tareas con el servidor remoto -->
-      <ion-button (click)="sincronizarTareas()" [disabled]="cargando" title="Sincronizar con API">
+      <ion-button (click)="sincronizarTareas()" [disabled]="cargando" title="Sincronizar con API" data-testid="btn-sincronizar-api">
         <ion-icon slot="icon-only" name="cloud-upload-outline"></ion-icon>
       </ion-button>
       <!-- Cerrar sesión -->
-      <ion-button (click)="cerrarSesion()" title="Cerrar sesión">
+      <ion-button (click)="cerrarSesion()" title="Cerrar sesión" data-testid="btn-cerrar-sesion">
         <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -20,17 +20,49 @@
 
 <ion-content class="ion-padding">
 
-  <!-- Usuario con sesión iniciada -->
-  <p class="usuario-actual">
-    <ion-icon name="person-circle-outline"></ion-icon>
-    Sesión iniciada como <strong>{{ auth.usuarioActual }}</strong>
-  </p>
+  <!-- Barra de estado de sesión, cifrado y conectividad -->
+  <div class="estado-bar">
+    <p class="usuario-actual">
+      <ion-icon name="person-circle-outline"></ion-icon>
+      Sesión: <strong>{{ auth.usuarioActual }}</strong>
+    </p>
+    <div class="estado-chips">
+      <ion-chip color="success" outline="true">
+        <ion-icon name="lock-closed-outline"></ion-icon>
+        <ion-label>AES-256</ion-label>
+      </ion-chip>
+      <ion-chip [color]="api.estaEnLinea ? 'primary' : 'danger'" outline="true">
+        <ion-icon [name]="api.estaEnLinea ? 'wifi-outline' : 'cloud-offline-outline'"></ion-icon>
+        <ion-label>{{ api.estaEnLinea ? 'En línea' : 'Offline' }}</ion-label>
+      </ion-chip>
+    </div>
+  </div>
+
+  <!-- Control de sincronización en tiempo real -->
+  <ion-item lines="none" class="sync-toggle-item">
+    <ion-icon name="sync-outline" slot="start" color="primary"></ion-icon>
+    <ion-label>
+      <h3>Sincronización en tiempo real</h3>
+      @if (api.ultimaSincronizacion) {
+        <p>Última sync: {{ api.ultimaSincronizacion | date:'HH:mm:ss' }}</p>
+      } @else {
+        <p>Estado: {{ api.estadoSyncActual }}</p>
+      }
+    </ion-label>
+    <ion-toggle
+      [checked]="syncTiempoReal"
+      (ionChange)="alternarSyncTiempoReal($event.detail.checked)"
+      aria-label="Sincronización en tiempo real">
+    </ion-toggle>
+  </ion-item>
 
   <!-- Indicador de carga -->
-  <div class="cargando" *ngIf="cargando">
-    <ion-spinner name="crescent"></ion-spinner>
-    <span>Procesando...</span>
-  </div>
+  @if (cargando) {
+    <div class="cargando">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Procesando...</span>
+    </div>
+  }
 
   <!-- FORMULARIO -->
   <ion-card>
@@ -40,26 +72,29 @@
     <ion-card-content>
 
       <ion-item>
-        <ion-input label="Título *" labelPlacement="floating"
+        <ion-input label="Título *" labelPlacement="floating" data-testid="input-titulo"
           [(ngModel)]="nuevoTitulo" placeholder="Ej: Estudiar Ionic"></ion-input>
       </ion-item>
 
       <ion-item>
-        <ion-input label="Descripción" labelPlacement="floating"
+        <ion-input label="Descripción" labelPlacement="floating" data-testid="input-descripcion"
           [(ngModel)]="nuevaDescripcion" placeholder="Ej: Repasar componentes"></ion-input>
       </ion-item>
 
       <!-- Vista previa de la foto capturada -->
-      <div class="foto-preview" *ngIf="nuevaFoto">
-        <img [src]="nuevaFoto" alt="Foto de la tarea" />
-        <ion-button size="small" color="danger" fill="outline" (click)="quitarFoto()">
-          <ion-icon name="close-outline" slot="start"></ion-icon>
-          Quitar foto
-        </ion-button>
-      </div>
+      @if (nuevaFoto) {
+        <div class="foto-preview">
+          <img [src]="nuevaFoto" alt="Foto de la tarea" />
+          <ion-button size="small" color="danger" fill="outline" (click)="quitarFoto()">
+            <ion-icon name="close-outline" slot="start"></ion-icon>
+            Quitar foto
+          </ion-button>
+        </div>
+      }
 
       <!-- Botón para usar la cámara -->
-      <ion-button expand="block" color="tertiary" fill="outline" class="ion-margin-top" (click)="tomarFoto()">
+      <ion-button expand="block" color="tertiary" fill="outline" class="ion-margin-top"
+        data-testid="btn-tomar-foto" (click)="tomarFoto()">
         <ion-icon name="camera-outline" slot="start"></ion-icon>
         {{ nuevaFoto ? 'Cambiar foto' : 'Tomar foto' }}
       </ion-button>
@@ -68,6 +103,7 @@
       <ion-button
         expand="block"
         class="ion-margin-top"
+        data-testid="btn-guardar-tarea"
         (click)="guardarTarea()"
         [disabled]="nuevoTitulo.trim() === '' || cargando">
         <ion-icon [name]="editandoId !== null ? 'save-outline' : 'add-circle-outline'" slot="start"></ion-icon>
@@ -75,16 +111,17 @@
       </ion-button>
 
       <!-- Botón Cancelar: solo visible cuando se está editando -->
-      <ion-button
-        *ngIf="editandoId !== null"
-        expand="block"
-        color="medium"
-        fill="outline"
-        class="ion-margin-top"
-        (click)="cancelarEdicion()">
-        <ion-icon name="close-outline" slot="start"></ion-icon>
-        Cancelar
-      </ion-button>
+      @if (editandoId !== null) {
+        <ion-button
+          expand="block"
+          color="medium"
+          fill="outline"
+          class="ion-margin-top"
+          (click)="cancelarEdicion()">
+          <ion-icon name="close-outline" slot="start"></ion-icon>
+          Cancelar
+        </ion-button>
+      }
 
     </ion-card-content>
   </ion-card>
@@ -94,58 +131,93 @@
     <ion-card-header>
       <ion-card-title>
         Lista de Tareas
-        <ion-badge color="primary" class="ion-margin-start">{{ tareas.length }}</ion-badge>
-        <ion-badge color="warning" class="ion-margin-start" *ngIf="pendientesDeSincronizar > 0">
-          {{ pendientesDeSincronizar }} sin sincronizar
-        </ion-badge>
+        <ion-badge color="primary" class="ion-margin-start" data-testid="badge-total-tareas">{{ tareas.length }}</ion-badge>
+        @if (pendientesDeSincronizar > 0) {
+          <ion-badge color="warning" class="ion-margin-start">
+            {{ pendientesDeSincronizar }} sin sincronizar
+          </ion-badge>
+        }
       </ion-card-title>
     </ion-card-header>
 
-    <ion-card-content *ngIf="tareas.length === 0">
-      <p class="sin-tareas">No hay tareas aún. ¡Agrega una arriba o importa desde la API! 🎯</p>
-    </ion-card-content>
+    @if (tareas.length === 0) {
+      <ion-card-content>
+        <p class="sin-tareas">No hay tareas aún. ¡Agrega una arriba o importa desde la API! 🎯</p>
+      </ion-card-content>
+    } @else {
+      <ion-list>
+        @for (tarea of tareas; track tarea.id) {
+          <ion-item [class.editando]="tarea.id === editandoId" lines="full">
+            <ion-label class="tarea-label">
+              <div class="tarea-fila">
 
-    <ion-list *ngIf="tareas.length > 0">
-      <ion-item *ngFor="let tarea of tareas" [class.editando]="tarea.id === editandoId" lines="full">
-        <ion-label class="tarea-label">
-          <div class="tarea-fila">
+                <!-- Miniatura de la foto -->
+                @if (tarea.foto) {
+                  <img [src]="tarea.foto" class="tarea-miniatura" alt="Foto" />
+                }
 
-            <!-- Miniatura de la foto -->
-            <img *ngIf="tarea.foto" [src]="tarea.foto" class="tarea-miniatura" alt="Foto" />
+                <div class="tarea-texto">
+                  <h2>{{ tarea.titulo }}</h2>
+                  <p>{{ tarea.descripcion }}</p>
 
-            <div class="tarea-texto">
-              <h2>{{ tarea.titulo }}</h2>
-              <p>{{ tarea.descripcion }}</p>
+                  <!-- Ubicación GPS -->
+                  @if (tarea.ubicacion) {
+                    <p class="tarea-meta">
+                      <ion-icon name="location-outline"></ion-icon>
+                      <a [href]="ubicacionService.urlMapa(tarea.ubicacion)" target="_blank" rel="noopener noreferrer">
+                        {{ tarea.ubicacion.latitud | number:'1.4-4' }}, {{ tarea.ubicacion.longitud | number:'1.4-4' }}
+                      </a>
+                    </p>
+                  }
 
-              <!-- Ubicación GPS -->
-              <p class="tarea-meta" *ngIf="tarea.ubicacion">
-                <ion-icon name="location-outline"></ion-icon>
-                <a [href]="ubicacionService.urlMapa(tarea.ubicacion)" target="_blank">
-                  {{ tarea.ubicacion.latitud | number:'1.4-4' }}, {{ tarea.ubicacion.longitud | number:'1.4-4' }}
-                </a>
-              </p>
+                  <!-- Datos adicionales desde la API externa -->
+                  @if (tarea.datosAdicionales; as extra) {
+                    @if (extra.autorNombre) {
+                      <p class="tarea-meta">
+                        <ion-icon name="sparkles-outline" color="tertiary"></ion-icon>
+                        {{ extra.autorNombre }}
+                        @if (extra.empresa) {
+                          <span> · {{ extra.empresa }}</span>
+                        }
+                        @if (extra.comentariosCount !== undefined) {
+                          <span> · {{ extra.comentariosCount }} comentarios</span>
+                        }
+                      </p>
+                    }
+                  }
 
-              <!-- Estado de sincronización -->
-              <p class="tarea-meta">
-                <ion-icon [name]="tarea.sincronizada ? 'checkmark-circle' : 'time-outline'"
-                  [color]="tarea.sincronizada ? 'success' : 'warning'"></ion-icon>
-                {{ tarea.sincronizada ? 'Sincronizada' : 'Pendiente' }}
-                <span *ngIf="tarea.origen === 'api'"> · Importada</span>
-              </p>
-            </div>
+                  <!-- Estado de sincronización y prioridad -->
+                  <p class="tarea-meta">
+                    <ion-icon [name]="tarea.sincronizada ? 'checkmark-circle' : 'time-outline'"
+                      [color]="tarea.sincronizada ? 'success' : 'warning'"></ion-icon>
+                    {{ tarea.sincronizada ? 'Sincronizada' : 'Pendiente' }}
+                    @if (tarea.origen === 'api') {
+                      <span> · Importada</span>
+                    }
+                    @if (tarea.datosAdicionales; as extra) {
+                      <span> · Prioridad {{ extra.prioridad }}</span>
+                    }
+                  </p>
+                </div>
 
-            <div class="tarea-botones">
-              <ion-button color="warning" fill="outline" size="small" (click)="editarTarea(tarea)">
-                <ion-icon name="pencil-outline"></ion-icon>
-              </ion-button>
-              <ion-button color="danger" fill="outline" size="small" (click)="eliminarTarea(tarea.id)">
-                <ion-icon name="trash-outline"></ion-icon>
-              </ion-button>
-            </div>
-          </div>
-        </ion-label>
-      </ion-item>
-    </ion-list>
+                <div class="tarea-botones">
+                  <ion-button color="tertiary" fill="outline" size="small" title="Enriquecer con API"
+                    (click)="enriquecerTarea(tarea)" [disabled]="cargando">
+                    <ion-icon name="sparkles-outline"></ion-icon>
+                  </ion-button>
+                  <ion-button color="warning" fill="outline" size="small" (click)="editarTarea(tarea)">
+                    <ion-icon name="pencil-outline"></ion-icon>
+                  </ion-button>
+                  <ion-button color="danger" fill="outline" size="small" (click)="eliminarTarea(tarea.id)">
+                    <ion-icon name="trash-outline"></ion-icon>
+                  </ion-button>
+                </div>
+              </div>
+            </ion-label>
+          </ion-item>
+        }
+      </ion-list>
+    }
   </ion-card>
 
 </ion-content>

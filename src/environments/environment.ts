@@ -1,18 +1,24 @@
-// This file can be replaced during build by using the `fileReplacements` array.
-// `ng build` replaces `environment.ts` with `environment.prod.ts`.
-// The list of file replacements can be found in `angular.json`.
+export interface FirebaseConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+}
 
 export const environment = {
   production: false,
-  // API externa para importar y sincronizar tareas
+  // API externa HTTPS para importar, enriquecer y sincronizar tareas
   apiUrl: 'https://jsonplaceholder.typicode.com',
+  // Intervalo de sincronización automática en tiempo real (ms)
+  syncIntervalMs: 30000,
+  // Tiempo de expiración de sesión local (8 horas en ms)
+  sessionTtlMs: 8 * 60 * 60 * 1000,
+  // Configuración de Firebase Authentication (completar para activar modo nube;
+  // si apiKey está vacío, la app usa automáticamente el modo local seguro PBKDF2 + AES-256-GCM)
+  firebase: {
+    apiKey: '',
+    authDomain: '',
+    projectId: '',
+    appId: '',
+  } as FirebaseConfig,
 };
-
-/*
- * For easier debugging in development mode, you can import the following file
- * to ignore zone related error stack frames such as `zone.run`, `zoneDelegate.invokeTask`.
- *
- * This import should be commented out in production mode because it will have a negative impact
- * on performance if an error is thrown.
- */
-// import 'zone.js/plugins/zone-error';  // Included with Angular CLI.

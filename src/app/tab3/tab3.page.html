@@ -1,17 +1,123 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>
-      Tab 3
-    </ion-title>
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>🛡️ Seguridad y Auditoría</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 3</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding">
 
-  <app-explore-container name="Tab 3 page"></app-explore-container>
+  <!-- Resumen de Protección de Datos -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>
+        <ion-icon name="lock-closed-outline"></ion-icon>
+        Estado de Seguridad
+      </ion-card-title>
+      <ion-card-subtitle>Autenticación, cifrado en reposo e integridad</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-list lines="full">
+        <ion-item>
+          <ion-icon name="key-outline" slot="start" color="primary"></ion-icon>
+          <ion-label>Proveedor de Autenticación</ion-label>
+          <ion-badge color="success" slot="end">
+            {{ auth.proveedorActivo === 'firebase' ? 'Firebase Auth' : 'Local PBKDF2' }}
+          </ion-badge>
+        </ion-item>
+        <ion-item>
+          <ion-icon name="lock-closed-outline" slot="start" color="success"></ion-icon>
+          <ion-label>Cifrado de Almacenamiento</ion-label>
+          <ion-badge color="success" slot="end">AES-256-GCM</ion-badge>
+        </ion-item>
+        <ion-item>
+          <ion-icon name="time-outline" slot="start" color="tertiary"></ion-icon>
+          <ion-label>Vigencia de Sesión (TTL)</ion-label>
+          <ion-badge color="tertiary" slot="end">{{ auth.minutosRestantesSesion() }} min</ion-badge>
+        </ion-item>
+      </ion-list>
+
+      <div class="acciones-seg">
+        <ion-button expand="block" (click)="ejecutarAuditoria()" [disabled]="ejecutando" data-testid="btn-ejecutar-auditoria">
+          <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
+          Ejecutar Auditoría de Seguridad
+        </ion-button>
+        <ion-button expand="block" color="tertiary" fill="outline" (click)="ejecutarPentest()" [disabled]="ejecutando" data-testid="btn-ejecutar-pentest">
+          <ion-icon name="bug-outline" slot="start"></ion-icon>
+          Ejecutar Pruebas de Penetración
+        </ion-button>
+      </div>
+
+      @if (ejecutando) {
+        <div class="cargando">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span>Analizando controles de seguridad...</span>
+        </div>
+      }
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Reporte de Auditoría -->
+  @if (reporteAuditoria) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          Auditoría de Seguridad
+          <ion-badge [color]="colorPuntaje(reporteAuditoria.puntaje)" class="ion-margin-start" data-testid="badge-puntaje-auditoria">
+            {{ reporteAuditoria.puntaje }}% ({{ reporteAuditoria.aprobados }}/{{ reporteAuditoria.total }})
+          </ion-badge>
+        </ion-card-title>
+        <ion-card-subtitle>Ejecutada: {{ reporteAuditoria.fecha | date:'HH:mm:ss' }}</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list lines="full">
+          @for (item of reporteAuditoria.chequeos; track item.id) {
+            <ion-item>
+              <ion-icon
+                [name]="item.aprobado ? 'checkmark-circle' : 'close-circle'"
+                [color]="item.aprobado ? 'success' : 'danger'"
+                slot="start">
+              </ion-icon>
+              <ion-label class="chequeo-label">
+                <h3>{{ item.id }} · {{ item.nombre }}</h3>
+                <p>{{ item.detalle }}</p>
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+  }
+
+  <!-- Reporte de Pruebas de Penetración -->
+  @if (reportePentest) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          Pruebas de Penetración (Pentest)
+          <ion-badge [color]="colorPuntaje(reportePentest.puntaje)" class="ion-margin-start" data-testid="badge-puntaje-pentest">
+            {{ reportePentest.puntaje }}% ({{ reportePentest.aprobados }}/{{ reportePentest.total }})
+          </ion-badge>
+        </ion-card-title>
+        <ion-card-subtitle>Simulación en sandbox aislado: {{ reportePentest.fecha | date:'HH:mm:ss' }}</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list lines="full">
+          @for (item of reportePentest.chequeos; track item.id) {
+            <ion-item>
+              <ion-icon
+                [name]="item.aprobado ? 'checkmark-circle' : 'close-circle'"
+                [color]="item.aprobado ? 'success' : 'danger'"
+                slot="start">
+              </ion-icon>
+              <ion-label class="chequeo-label">
+                <h3>{{ item.id }} · {{ item.nombre }}</h3>
+                <p>{{ item.detalle }}</p>
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+  }
+
 </ion-content>

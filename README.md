@@ -1,206 +1,204 @@
-# Documentación del Proyecto — Parte 2: ToDo List Avanzada con Ionic y Capacitor
+# Documentación del Proyecto — Evaluación Unidad 3: MyApp (ToDo List Segura con Ionic, Capacitor, APIs y Pruebas en Emuladores)
 
-**Estudiante:** Susan Arteaga M  
-**Fecha de entrega:** 15 de noviembre de 2026  
+**Institución:** Instituto Profesional San Sebastián  
 **Asignatura:** Desarrollo de aplicaciones móviles  
-**Instructor:** Vicente Zapata
+**Estudiante:** Susan Arteaga M  
+**Instructor:** Vicente Zapata  
+**Evaluación:** Evaluación Sumativa Unidad N.º 3 (Producto)  
 
 ---
 
-## 1. Descripción del Proyecto (Parte 2)
+## 1. Descripción del Proyecto (Evaluación Unidad 3)
 
-En esta segunda etapa se amplió la aplicación móvil **ToDo List** desarrollada con Ionic y Angular, incorporando los periféricos de cámara y GPS mediante plugins de capacitor, almacenamiento local avanzado, un sistema de autenticación multiusuario con protección de rutas, integración con una API REST externa para importar y sincronizar tareas remotamente, y una suite de  pruebas unitarias y de integración automatizadas con Vitest.
+En esta tercera etapa se evolucionó la aplicación móvil **MyApp (ToDo List)** construida con **Ionic 9, Angular 22 y Capacitor 8**, consolidando la interacción con periféricos (cámara y GPS) e incorporando **medidas de seguridad robustas**, **autenticación híbrida (Firebase Authentication + respaldo local PBKDF2)**, **cifrado autenticado AES-256-GCM en reposo**, **comunicación avanzada con APIs externas** (sincronización automática en tiempo real y enriquecimiento de metadatos), **herramientas integradas de depuración y rendimiento**, **configuración nativa para emuladores Android/iOS**, **auditorías de seguridad con pruebas de penetración** y **pruebas automatizadas con Vitest y Appium**.
 
 ---
 
-## 2. Requisitos del Sistema Ampliados
+## 2. Matriz de Cumplimiento de Requisitos (Evaluación U3 y Rúbrica)
 
-| Categoría | Requisito | Estado |
+| Área / Indicador | Requisito Implementado | Evidencia en el Proyecto | Estado |
+|---|---|---|---|
+| **Periféricos** | Captura de fotos con cámara/galería y adjunto a tareas | `CamaraService` (`@capacitor/camera`) + compresión canvas + validación `data:image/` | ✅ Cumplido |
+| **Periféricos** | Registro automático de coordenadas GPS y enlace a Google Maps | `UbicacionService` (`@capacitor/geolocation`) + validación geográfica `[-90,90]` / `[-180,180]` | ✅ Cumplido |
+| **APIs Externas** | Sincronización en tiempo real + modo offline y reconexión automática | `ApiTareasService` (`iniciarSincronizacionTiempoReal`, eventos `online`/`offline`, `POST /todos`) | ✅ Cumplido |
+| **APIs Externas** | Importación y obtención de datos adicionales para cada tarea | `GET /todos` + `GET /users` (sin N+1) y `obtenerDatosAdicionales` (`/users/{id}`, `/posts/{id}/comments`) | ✅ Cumplido |
+| **Seguridad: Autenticación** | Sistema de autenticación robusto (Firebase Auth + modo local seguro) | `FirebaseAuthAdapter` (`firebase/auth`) + `AuthService` (PBKDF2 100k iter., bloqueo fuerza bruta 5 intentos, sesiones con TTL de 8 h) | ✅ Cumplido |
+| **Seguridad: Protección de Datos** | Cifrado de datos sensibles, sanitización XSS y endurecimiento CSP/Android | `CifradoService` (**AES-256-GCM** con IV y salt únicos), `AlmacenamientoService`, CSP en `index.html`, `network_security_config.xml` | ✅ Cumplido |
+| **Seguridad: Auditorías y Pentest** | Auditorías periódicas y pruebas de penetración automatizadas | `SeguridadAuditoriaService`, pestaña **Seguridad** (`Tab3Page`) y script SAST `scripts/security-audit.mjs` (7/7 = 100 %) | ✅ Cumplido |
+| **Rúbrica 1: Emuladores (30 pts)** | Configuración multiplataforma y escenarios de uso | Plataforma nativa `android/` (Capacitor), `AndroidManifest.xml`, `capacitor.config.ts` y perfiles multi-emulador en `e2e/appium/wdio.conf.ts` | ✅ Cumplido |
+| **Rúbrica 2: Depuración (40 pts)** | Técnicas de depuración, captura de errores y optimización de rendimiento | `DiagnosticoService`, `GlobalErrorHandler`, pestaña **Diagnóstico** (`Tab2Page`), `webContentsDebuggingEnabled`, control flow `@if`/`@for` | ✅ Cumplido |
+| **Rúbrica 3: Pruebas Automatizadas (30 pts)** | Suites automatizadas unitarias, integración, seguridad y E2E en emuladores | **15 archivos / 62 pruebas Vitest aprobadas (100 %)** + suite E2E **Appium + WebdriverIO** (`e2e/appium/tareas.e2e.ts`) | ✅ Cumplido |
+
+---
+
+## 3. Tecnologías y Herramientas Utilizadas
+
+| Tecnología / Plugin | Versión | Propósito |
 |---|---|---|
-| **Periféricos** | Capturar imágenes desde la cámara o galería y adjuntarlas a cada tarea | ✅ Cumplido |
-| **Periféricos** | Registrar automáticamente la ubicación GPS (latitud y longitud) al crear cada tarea | ✅ Cumplido |
-| **Servicios Web y APIs** | Sincronizar las tareas locales pendientes con un servicio web externo (`POST`) | ✅ Cumplido |
-| **Servicios Web y APIs** | Importar tareas desde una API externa (`GET`) e integrarlas a la lista local | ✅ Cumplido |
-| **Pruebas Automatizadas** | Pruebas unitarias y de integración para cámara, geolocalización, API, almacenamiento y login | ✅ Cumplido (38 tests) |
-| **Evolución: Almacenamiento** | Almacenamiento local persistente con Capacitor Preferences (funciona offline) | ✅ Cumplido |
-| **Evolución: Autenticación** | Registro, inicio/cierre de sesión con hash SHA-256 y listas aisladas por usuario | ✅ Cumplido |
+| **Node.js / npm** | v24.16.0 / 12.2.1 | Entorno de ejecución y gestión de dependencias |
+| **Ionic CLI / `@ionic/angular`** | 7.2.1 / 9.0.0 | Interfaz móvil multiplataforma (Standalone Components) |
+| **Angular** | 22.2.3 | Framework frontend, `HttpClient`, Router Guards, Control Flow `@if`/`@for`, `ErrorHandler` |
+| **Capacitor Core / CLI / Android** | 8.5.3 | Puente nativo, proyecto Android Gradle y depuración WebView |
+| **`@capacitor/camera`** | 8.2.6 | Captura de imágenes y galería en formato `DataUrl` |
+| **`@capacitor/geolocation`** | 8.2.4 | Obtención de coordenadas GPS de alta precisión |
+| **`@capacitor/preferences`** | 8.0.1 | Almacenamiento local offline persistente (cifrado con AES-256-GCM) |
+| **`firebase`** | SDK modular v12+ | Integración con Firebase Authentication (`firebase/auth`) |
+| **Web Crypto API** | Estándar W3C | Cifrado autenticado **AES-256-GCM** y derivación de contraseñas **PBKDF2-SHA256** |
+| **Vitest** | 5.0.5 | Pruebas automatizadas unitarias, integración de periféricos, API y seguridad |
+| **Appium + WebdriverIO** | UiAutomator2 / XCUITest | Pruebas automatizadas E2E multiplataforma en emuladores Android e iOS |
 
 ---
 
-## 3. Tecnologías y Plugins Utilizados
-
-| Tecnología / Plugin | Versión | Propósito en el proyecto |
-|---|---|---|
-| **Node.js** | v24.16.0 | Entorno de ejecución |
-| **Ionic CLI** | 7.2.1 | Herramienta de línea de comandos para desarrollo y compilación |
-| **Ionic Framework** | `@ionic/angular` 9.0.9 | Componentes de interfaz móvil (Standalone Components) |
-| **Angular** | 22.2.3 | Framework frontend, inyección de dependencias, `HttpClient` y Router Guards |
-| **Capacitor Core / CLI** | 8.5.3 | Puente nativo multiplataforma |
-| **`@capacitor/camera`** | 8.2.6 | Captura de fotografías y selección desde galería en formato Base64 (`DataUrl`) |
-| **`@capacitor/geolocation`** | 8.2.4 | Obtención de coordenadas GPS de alta precisión (`latitude`, `longitude`) |
-| **`@capacitor/preferences`** | 8.0.1 | Almacenamiento clave-valor persistente en el dispositivo (usuarios, sesión y tareas) |
-| **`@ionic/pwa-elements`** | 3.4.0 | Interfaz web para el modal de cámara cuando se ejecuta en navegador |
-| **Vitest** | 5.0.5 | Ejecución de pruebas unitarias y de integración automatizadas |
-
----
-
-## 4. Estructura de Archivos del Proyecto
+## 4. Estructura del Proyecto
 
 ```text
 myApp/
+├── android/                                     ← Proyecto nativo Android (Capacitor)
+│   └── app/src/main/
+│       ├── AndroidManifest.xml                  ← Permisos mínimos (Cámara, GPS, Red) + allowBackup=false
+│       └── res/xml/network_security_config.xml  ← Exige HTTPS (cleartextTrafficPermitted=false)
+├── e2e/
+│   └── appium/
+│       ├── wdio.conf.ts                         ← Capacidades multi-emulador (Android API 33/34 e iOS)
+│       └── tareas.e2e.ts                        ← Flujo E2E automatizado (Login, GPS, API y Seguridad)
+├── scripts/
+│   └── security-audit.mjs                       ← Auditoría de seguridad estática (SAST) automatizada
 ├── src/
-│   ├── main.ts                                  ← Bootstrap con provideHttpClient() y pwa-elements
+│   ├── index.html                               ← Política Content-Security-Policy (CSP)
+│   ├── main.ts                                  ← Bootstrap con GlobalErrorHandler y provideHttpClient()
 │   ├── environments/
-│   │   ├── environment.ts                       ← Configuración de URL de API (JSONPlaceholder)
+│   │   ├── environment.ts                       ← API HTTPS, syncIntervalMs, sessionTtlMs y config Firebase
 │   │   └── environment.prod.ts                  ← Configuración de producción
 │   └── app/
-│       ├── app.routes.ts                        ← Definición de rutas protegidas con authGuard
-│       ├── models/
-│       │   └── tarea.model.ts                   ← Interfaces Tarea y Ubicacion
-│       ├── login/
-│       │   ├── login.page.ts                    ← Lógica de inicio de sesión y registro
-│       │   ├── login.page.html                  ← Interfaz de usuario de autenticación
-│       │   ├── login.page.scss                  ← Estilos de la vista de login
-│       │   └── login.page.spec.ts               ← Pruebas automatizadas del componente Login
-│       ├── services/
-│       │   ├── preferences.token.ts             ← InjectionToken para Capacitor Preferences
-│       │   ├── auth.service.ts                  ← Registro, login, sesión y hash SHA-256
-│       │   ├── auth.service.spec.ts             ← Pruebas de autenticación (9 tests)
-│       │   ├── auth.guard.ts                    ← Guardias de navegación (authGuard / invitadoGuard)
-│       │   ├── camara.service.ts                ← Servicio de captura de imágenes con Camera
-│       │   ├── camara.service.spec.ts           ← Pruebas del periférico cámara (5 tests)
-│       │   ├── ubicacion.service.ts             ← Servicio de GPS y enlace a Google Maps
-│       │   ├── ubicacion.service.spec.ts        ← Pruebas del periférico GPS (5 tests)
-│       │   ├── almacenamiento.service.ts        ← Persistencia local separada por usuario
-│       │   ├── almacenamiento.service.spec.ts   ← Pruebas de aislamiento por usuario (2 tests)
-│       │   ├── api-tareas.service.ts            ← Sincronización (POST) e importación (GET)
-│       │   └── api-tareas.service.spec.ts       ← Pruebas de integración con API (3 tests)
-│       └── tab1/
-│           ├── tab1.page.ts                     ← Lógica principal de gestión de tareas
-│           ├── tab1.page.html                   ← Interfaz principal (formulario, cámara, lista)
-│           ├── tab1.page.scss                   ← Estilos de miniaturas, metadatos y estados
-│           └── tab1.page.spec.ts                ← Pruebas de integración de la página (5 tests)
-├── capacitor.config.ts
-├── angular.json
-└── package.json
+│       ├── models/tarea.model.ts                ← Interfaces Tarea, Ubicacion y DatosAdicionalesTarea
+│       ├── login/                               ← Login y registro con medidor de fortaleza de contraseña
+│       ├── tab1/                                ← Tareas: cámara, GPS, sync en tiempo real y datos API
+│       ├── tab2/                                ← Diagnóstico: entorno emulador, métricas ms y logs en vivo
+│       ├── tab3/                                ← Seguridad: auditoría en tiempo real y pruebas de penetración
+│       └── services/
+│           ├── cifrado.service.ts               ← AES-256-GCM, PBKDF2-SHA256, sanitización XSS y URLs
+│           ├── firebase-auth.adapter.ts         ← Adaptador de Firebase Authentication
+│           ├── auth.service.ts                  ← Autenticación híbrida, bloqueo fuerza bruta y TTL
+│           ├── almacenamiento.service.ts        ← Persistencia offline cifrada + detección de tampering
+│           ├── api-tareas.service.ts            ← Sync en tiempo real + datos adicionales (/users, /comments)
+│           ├── camara.service.ts                ← Cámara con compresión, validación y telemetría
+│           ├── ubicacion.service.ts             ← GPS con validación de coordenadas y telemetría
+│           ├── diagnostico.service.ts           ← Logger estructurado, profiler ms y GlobalErrorHandler
+│           └── seguridad-auditoria.service.ts   ← Motor de auditoría (8 controles) y pentest (4 vectores)
+├── capacitor.config.ts                          ← Configuración endurecida + depuración en emulador
+└── package.json                                 ← Scripts de build, test, lint, auditoría y Appium
 ```
 
 ---
 
-## 5. Arquitectura y Funcionalidades Implementadas
+## 5. Seguridad, Cifrado y Auditoría Implementada
 
-### 5.1 Modelo de Datos Ampliado (`tarea.model.ts`)
-Cada tarea almacena ahora información multimedia, geográfica y de sincronización:
-- `id`, `titulo`, `descripcion`: datos principales de la tarea.
-- `foto?: string`: imagen en formato `data:image/jpeg;base64,...`.
-- `ubicacion?: { latitud: number; longitud: number }`: coordenadas GPS donde se registró la tarea.
-- `fechaCreacion: string`: marca temporal en formato ISO.
-- `sincronizada: boolean`: indica si la tarea ya fue enviada al servidor remoto.
-- `origen: 'local' | 'api'`: distingue tareas creadas en el dispositivo de las importadas.
+### 5.1 Autenticación Robusta Híbrida (`AuthService` + `FirebaseAuthAdapter`)
+- **Firebase Authentication:** Integrado mediante `firebase/app` y `firebase/auth` (`createUserWithEmailAndPassword`, `signInWithEmailAndPassword`, `signOut`). Al ingresar credenciales de proyecto en `src/environments/environment.ts` (`firebase.apiKey`, `authDomain`, `projectId`, `appId`), la app opera automáticamente contra Firebase Auth.
+- **Modo Local Seguro Offline (respaldo automático):** Si no hay credenciales de Firebase configuradas, utiliza derivación **PBKDF2-SHA256** con **100.000 iteraciones** y *salt* aleatorio de 16 bytes por usuario, con comparación en tiempo constante.
+- **Política de contraseñas seguras:** Exige mínimo 8 caracteres, mayúsculas, minúsculas y números, con medidor visual en tiempo real en `/login`.
+- **Protección contra fuerza bruta:** Bloquea temporalmente la cuenta (5 minutos) tras 5 intentos fallidos consecutivos.
+- **Expiración de sesión (TTL):** Cada sesión incorpora token seguro y fecha de expiración (8 horas); al expirar, `authGuard` y `AuthService` la revocan automáticamente.
 
-### 5.2 Captura de Imágenes (`CamaraService`)
-Utiliza el plugin `@capacitor/camera` con `Camera.getPhoto()` configurado con `CameraResultType.DataUrl`, `CameraSource.Prompt` (permite elegir entre tomar fotografía o abrir galería) y compresión (`quality: 50`, `width: 600`) para optimizar el almacenamiento local. Si el usuario cancela la captura, el servicio controla la excepción y devuelve `null` sin interrumpir la aplicación.
+### 5.2 Protección de Datos en Reposo y en Tránsito (`CifradoService` + `AlmacenamientoService`)
+- **Cifrado AES-256-GCM:** Todas las tareas (título, descripción, fotografía y coordenadas GPS) se cifran con clave derivada de 256 bits, vector de inicialización (IV) aleatorio de 12 bytes y *salt* de 16 bytes antes de almacenarse en `Capacitor Preferences`.
+- **Verificación de integridad (Anti-Tampering):** El modo GCM valida la etiqueta de autenticación en cada lectura; si el paquete cifrado es alterado manualmente en el dispositivo, se bloquea la carga y se registra una alerta crítica en `DiagnosticoService`.
+- **Prevención de XSS y endurecimiento:** Sanitización de entradas (`sanitizarTexto`), validación estricta de URLs (`https://` y `data:image/`), política **CSP** en `src/index.html`, `allowBackup="false"` y `network_security_config.xml` con `cleartextTrafficPermitted="false"` en Android.
 
-### 5.3 Geolocalización GPS (`UbicacionService`)
-Utiliza `@capacitor/geolocation` mediante `Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10000 })`. Al guardar una nueva tarea, se adjuntan automáticamente la latitud y longitud actuales y se genera un enlace directo a Google Maps. Si el permiso es denegado, la aplicación muestra un aviso informativo (`ion-toast`) y guarda la tarea sin coordenadas.
-
-### 5.4 Integración con API Externa (`ApiTareasService`)
-Conecta la aplicación con el servicio REST `https://jsonplaceholder.typicode.com`:
-- **Importación (`GET /todos?_limit=5`):** descarga tareas externas, las transforma al modelo local y las almacena en el dispositivo.
-- **Sincronización (`POST /todos`):** filtra las tareas con `sincronizada === false`, las envía mediante peticiones HTTP `POST` en paralelo (`forkJoin`) incluyendo sus coordenadas GPS y metadatos, y actualiza su estado a **Sincronizada**.
-  *(Nota: JSONPlaceholder es una API pública de pruebas que simula la creación devolviendo HTTP 201).*
-
-### 5.5 Almacenamiento Local y Autenticación Multiusuario (`AuthService` y `AlmacenamientoService`)
-- Los usuarios se registran e inician sesión localmente. Las contraseñas se procesan con `crypto.subtle.digest('SHA-256', ...)` junto con el nombre de usuario como *salt*, evitando guardar contraseñas en texto plano.
-- Las rutas principales están protegidas con `authGuard`.
-- Cada usuario posee su propio espacio de almacenamiento en `Capacitor Preferences` bajo la clave `tareas_<usuario>`, garantizando privacidad entre múltiples cuentas y funcionamiento 100 % offline.
+### 5.3 Auditorías de Seguridad y Pruebas de Penetración
+1. **Auditoría en Tiempo Real (Pestaña `Seguridad` / `SeguridadAuditoriaService`):** Evalúa 8 controles (`SEC-01` a `SEC-08`): HTTPS, AES-256-GCM con IV único, almacenamiento cifrado en reposo, credenciales PBKDF2/Firebase, vigencia TTL, CSP activa, sanitización XSS y validación de URLs.
+2. **Pruebas de Penetración en Sandbox (`PEN-01` a `PEN-04`):**
+   - `PEN-01`: Inyección de 4 vectores XSS (`<script>`, `<img onerror>`, `<svg onload>`, `javascript:`).
+   - `PEN-02`: Manipulación de 1 byte en el ciphertext AES-GCM (verifica rechazo por integridad).
+   - `PEN-03`: Simulación de ataque de fuerza bruta con 5 intentos fallidos (verifica bloqueo automático).
+   - `PEN-04`: Validación contra contraseñas débiles y de diccionario.
+3. **Auditoría Estática SAST (`npm run audit:security`):** Escanea el código fuente, `index.html`, `capacitor.config.ts` y `AndroidManifest.xml` obteniendo **7/7 controles aprobados (100 %)**.
 
 ---
 
-## 6. Pruebas Automatizadas de Periféricos y Servicios
+## 6. Configuración de Emuladores y Técnicas de Depuración (Rúbrica Indicadores 1 y 2)
 
-Para probar los periféricos sin depender del hardware físico durante las pruebas automatizadas, se utilizaron `InjectionToken` (`CAMERA_PLUGIN`, `GEOLOCATION_PLUGIN`, `PREFERENCES_PLUGIN`) que permiten inyectar *mocks* con Vitest (`vi.fn()`).
+### 6.1 Emuladores Multiplataforma Configurados
+- **Capacitor Android (`android/`):** Proyecto nativo sincronizado con los 7 plugins de Capacitor, permisos de cámara y geolocalización, `androidScheme: 'https'` (habilita Web Crypto API dentro del WebView) y `webContentsDebuggingEnabled: true`.
+- **Perfiles de Emulación (`e2e/appium/wdio.conf.ts`):**
+  - `android-api34`: Android 14 (API 34) — Pixel 7 (`UiAutomator2`).
+  - `android-api33`: Android 13 (API 33) — Pixel 5 (`UiAutomator2`).
+  - `ios`: iOS 17.4 — iPhone 15 Simulator (`XCUITest`).
+- **Escenarios cubiertos:** Permisos concedidos/denegados de cámara y GPS, coordenadas GPS inyectadas (`setGeoLocation`), pérdida y recuperación de conectividad (modo offline/online en `Tab2`), y tamaños de pantalla móviles.
 
+### 6.2 Técnicas de Depuración y Optimización de Rendimiento
+- **Depuración Remota en Emulador:** Inspección del WebView mediante `chrome://inspect/#devices` (Chrome DevTools) y registro nativo con `adb logcat | findstr Capacitor`.
+- **Panel de Diagnóstico Integrado (`Tab2Page` + `DiagnosticoService`):**
+  - Mide latencia exacta (`performance.now()`) de cámara, GPS, cifrado AES-256-GCM, PBKDF2 y peticiones API (promedio y máximo en ms).
+  - Consola de eventos en vivo con filtros (`todos`, `info`, `security`, `error`) y simulador de conectividad offline/online.
+  - Captura global de excepciones mediante `GlobalErrorHandler` para evitar bloqueos de la interfaz.
+- **Optimizaciones aplicadas:**
+  - Eliminación de consultas N+1 al importar tareas (se consulta `/users` en paralelo mediante `forkJoin`).
+  - Compresión automática de fotografías en canvas (máx. 400 px, JPEG 60 %) para cuidar memoria y cuota de almacenamiento.
+  - Migración de todas las plantillas al nuevo control flow nativo de Angular 22 (`@if` y `@for` con `track`), reduciendo el costo de detección de cambios.
+  - Carga diferida (*lazy loading*) de todas las pestañas (`tab1`, `tab2`, `tab3`, `login`).
+
+---
+
+## 7. Pruebas Automatizadas (Rúbrica Indicador 3)
+
+### 7.1 Suite Unitaria, Integración y Seguridad (Vitest)
 Comando de ejecución:
 ```bash
-npx ng test --watch=false
+npm run test:ci
 ```
 
-| Suite de Pruebas | N.º Tests | Casos Verificados |
+| Archivo de Prueba | Tests | Cobertura Principal |
 |---|---|---|
-| `camara.service.spec.ts` | 5 | Creación del servicio, retorno de DataUrl, parámetros de captura, cancelación del usuario y respuesta sin imagen |
-| `ubicacion.service.spec.ts` | 5 | Creación del servicio, obtención de latitud/longitud, opción `enableHighAccuracy`, permiso denegado y generación de URL a Google Maps |
-| `api-tareas.service.spec.ts` | 3 | Importación `GET` y mapeo de datos, sincronización `POST` solo de tareas pendientes, omisión cuando no hay pendientes |
-| `auth.service.spec.ts` | 9 | Registro, hash SHA-256 de contraseña, bloqueo de duplicados, validaciones de longitud, login exitoso, credenciales inválidas, logout y restauración de sesión |
-| `almacenamiento.service.spec.ts` | 2 | Persistencia de tareas y aislamiento de listas entre distintos usuarios |
-| `login.page.spec.ts` | 4 | Creación de la vista, login y redirección, visualización de errores y validación de confirmación de contraseña |
-| `tab1.page.spec.ts` | 5 | Integración completa: adjuntar foto, crear tarea con foto + GPS, crear tarea cuando falla el GPS y cierre de sesión |
-| Otros componentes base | 5 | `AppComponent`, `TabsPage`, `Tab2Page`, `Tab3Page`, `ExploreContainerComponent` |
-| **Total** | **38** | **12 archivos de prueba — 38 pruebas aprobadas (100 %)** |
+| `cifrado.service.spec.ts` | 7 | Cifrado/descifrado AES-256-GCM, IV único, detección de tampering, clave errónea, PBKDF2 con salt aleatorio, fortaleza de password, XSS y URLs |
+| `auth.service.spec.ts` | 10 | Registro PBKDF2, política de contraseñas, duplicados, login, bloqueo fuerza bruta (5 intentos), expiración de sesión (TTL), logout y Firebase Auth |
+| `almacenamiento.service.spec.ts` | 4 | Cifrado en reposo (sin texto plano), sanitización XSS, detección de manipulación (tampering) y aislamiento por usuario |
+| `seguridad-auditoria.service.spec.ts` | 2 | Auditoría automatizada (8 controles) y suite de pentest (4 vectores al 100 %) |
+| `api-tareas.service.spec.ts` | 6 | Importación con datos adicionales (`/users`), enriquecimiento individual (`/users/{id}` + `/comments`), sincronización `POST`, modo offline y tiempo real |
+| `camara.service.spec.ts` | 5 | Captura de foto, parámetros, cancelación y manejo de errores |
+| `ubicacion.service.spec.ts` | 5 | Coordenadas GPS, alta precisión, permiso denegado y URL segura Google Maps |
+| `diagnostico.service.spec.ts` | 4 | Logs estructurados, métricas de rendimiento, `GlobalErrorHandler` y reporte JSON |
+| `tab1.page.spec.ts` | 6 | Flujo completo cámara + GPS + sanitización XSS + enriquecimiento API + logout |
+| `tab2.page.spec.ts` | 3 | Diagnóstico de entorno, simulación offline/online y filtros de consola |
+| `tab3.page.spec.ts` | 3 | Ejecución de auditoría de seguridad y pruebas de penetración desde la UI |
+| `login.page.spec.ts` | 4 | Proveedor activo, login exitoso, manejo de errores y medidor de fortaleza |
+| Componentes base (`app`, `tabs`, `explore`) | 3 | Inicialización de arquitectura Ionic/Angular |
+| **Total** | **62** | **15 archivos de prueba — 62/62 pruebas aprobadas (100 %)** |
+
+### 7.2 Suite E2E en Emuladores (Appium + WebdriverIO)
+Archivo: [`e2e/appium/tareas.e2e.ts`](e2e/appium/tareas.e2e.ts) · Configuración: [`e2e/appium/wdio.conf.ts`](e2e/appium/wdio.conf.ts)
+- Cambia automáticamente al contexto `WEBVIEW` de Capacitor.
+- Ejecuta el recorrido extremo a extremo: registro seguro → inyección GPS (`setGeoLocation`) → creación de tarea cifrada → importación API → ejecución de Auditoría y Pentest (verificando 100 % en UI).
 
 ---
 
-## 7. Capturas de Pantalla
+## 8. Comandos de Ejecución y Verificación
 
-### 7.1 Pantalla de Registro e Inicio de Sesión (`/login`)
-<p align="center"><img src="image.png" alt="Pantalla de autenticación"></p>
+```bash
+# 1. Instalar dependencias
+npm install
 
+# 2. Ejecutar servidor de desarrollo en navegador (http://localhost:8100)
+ionic serve
 
+# 3. Ejecutar todas las pruebas automatizadas (62 tests Vitest)
+npm run test:ci
 
----
+# 4. Ejecutar análisis estático de código (ESLint)
+npm run lint
 
-### 7.2 Cámara y Vista Previa
-<p align="center"><img src="image-1.png" alt="Cámara y vista previa"></p>
+# 5. Ejecutar auditoría de seguridad estática (SAST)
+npm run audit:security
 
-<p align="center"><img src="image-2.png" alt="Cámara y vista previa"></p>
+# 6. Compilar producción y sincronizar proyecto nativo Android (Capacitor)
+npm run cap:sync
 
+# 7. Abrir proyecto nativo en Android Studio para lanzar en emulador AVD
+npm run cap:android
 
----
+# 8. Ejecutar pruebas E2E automatizadas en emulador con Appium
+# (requiere Appium Server activo y emulador Android/iOS iniciado)
+npm run e2e:appium
+```
 
-### 7.3 Tarea Registrada con Miniatura de Foto y Coordenadas GPS
-<p align="center"><img src="image-3.png" alt="Tarea registrada con foto y coordenadas GPS"></p>
-
-<p align="center"><img src="image-4.png" alt="Tarea registrada con foto y coordenadas GPS"></p>
-
----
-
-### 7.4 Sincronización de Tareas con la API Remota
-<p align="center"><img src="image-5.png" alt="Sincronización de tareas con la API remota"></p>
-
-<p align="center"><img src="image-6.png" alt="Sincronización de tareas con la API remota"></p>
-*Mensaje de confirmación tras presionar el botón de sincronización y cambio del estado de las tareas a "Sincronizada".*
-
----
-
-### 7.5 Importación de Tareas desde la API Externa
-<p align="center"><img src="image-7.png" alt="Importación de tareas desde la API externa"></p>
-
-<p align="center"><img src="image-8.png" alt="Importación de tareas desde la API externa"></p>
-*Tareas descargadas desde la API externa (JSONPlaceholder) integradas en la lista local con la etiqueta "Importada".*
-
----
-
-### 7.6 Ejecución de Pruebas Automatizadas en Terminal
-<p align="center"><img src="image-9.png" alt="Ejecución de pruebas automatizadas en terminal"></p>
-
-*Salida del comando `npx ng test --watch=false` mostrando los 12 archivos de prueba y las 38 pruebas automatizadas aprobadas.*
-
----
-
-## 8. Instrucciones de Ejecución
-
-1. Instalar dependencias:
-   ```bash
-   npm install
-   ```
-2. Ejecutar el servidor de desarrollo en el navegador:
-   ```bash
-   ionic serve
-   ```
-   Disponible en: <http://localhost:8100>
-3. Ejecutar las pruebas automatizadas:
-   ```bash
-   npx ng test --watch=false
-   ```
-
----
+> **Nota para activar Firebase Authentication en la nube:** completar las propiedades de `firebase` en [`src/environments/environment.ts`](src/environments/environment.ts) y [`src/environments/environment.prod.ts`](src/environments/environment.prod.ts). Sin credenciales, la aplicación funciona de inmediato en modo local seguro con PBKDF2 + AES-256-GCM.

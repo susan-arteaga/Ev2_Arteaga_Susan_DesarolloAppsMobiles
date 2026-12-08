@@ -1,17 +1,18 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonButtons,
   IonCard, IonCardHeader, IonCardTitle, IonCardContent,
   IonItem, IonLabel, IonInput, IonButton, IonIcon,
-  IonList, IonBadge, IonSpinner, ToastController, NavController
+  IonList, IonBadge, IonSpinner, IonChip, IonToggle, ToastController, NavController
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   addCircleOutline, saveOutline, closeOutline, pencilOutline, trashOutline,
   cameraOutline, locationOutline, cloudUploadOutline, cloudDownloadOutline,
-  checkmarkCircle, timeOutline, logOutOutline, personCircleOutline
+  checkmarkCircle, timeOutline, logOutOutline, personCircleOutline,
+  lockClosedOutline, syncOutline, sparklesOutline, wifiOutline, cloudOfflineOutline
 } from 'ionicons/icons';
 
 import { Tarea, Ubicacion } from '../models/tarea.model';
@@ -20,6 +21,7 @@ import { UbicacionService } from '../services/ubicacion.service';
 import { AlmacenamientoService } from '../services/almacenamiento.service';
 import { ApiTareasService } from '../services/api-tareas.service';
 import { AuthService } from '../services/auth.service';
+import { CifradoService } from '../services/cifrado.service';
 
 @Component({
   selector: 'app-tab1',
@@ -31,15 +33,16 @@ import { AuthService } from '../services/auth.service';
     IonHeader, IonToolbar, IonTitle, IonContent, IonButtons,
     IonCard, IonCardHeader, IonCardTitle, IonCardContent,
     IonItem, IonLabel, IonInput, IonButton, IonIcon,
-    IonList, IonBadge, IonSpinner
+    IonList, IonBadge, IonSpinner, IonChip, IonToggle
   ],
 })
-export class Tab1Page {
+export class Tab1Page implements OnDestroy {
   // Servicios
   private camaraService = inject(CamaraService);
   ubicacionService = inject(UbicacionService);
   private almacenamiento = inject(AlmacenamientoService);
-  private api = inject(ApiTareasService);
+  api = inject(ApiTareasService);
+  private cifrado = inject(CifradoService);
   private toastCtrl = inject(ToastController);
   auth = inject(AuthService);
   private navCtrl = inject(NavController);
@@ -51,23 +54,70 @@ export class Tab1Page {
   nuevaFoto: string | null = null;  // Foto capturada en el formulario
   editandoId: number | null = null; // null = modo agregar, número = modo editar
   cargando: boolean = false;        // Muestra un spinner mientras se trabaja
+  syncTiempoReal: boolean = true;   // Sincronización automática en tiempo real
 
   constructor() {
-
     addIcons({
       addCircleOutline, saveOutline, closeOutline, pencilOutline, trashOutline,
       cameraOutline, locationOutline, cloudUploadOutline, cloudDownloadOutline,
-      checkmarkCircle, timeOutline, logOutOutline, personCircleOutline
+      checkmarkCircle, timeOutline, logOutOutline, personCircleOutline,
+      lockClosedOutline, syncOutline, sparklesOutline, wifiOutline, cloudOfflineOutline
     });
   }
 
-
   async ionViewWillEnter() {
-    this.tareas = await this.almacenamiento.cargarTareas();
+    try {
+      this.tareas = await this.almacenamiento.cargarTareas();
+    } catch {
+      this.tareas = [];
+      this.mostrarMensaje(
+        'Alerta de seguridad: se detectó un error de integridad en el almacén local cifrado.',
+        'danger'
+      );
+    }
+
+    if (this.syncTiempoReal) {
+      this.activarSyncTiempoReal();
+    }
+  }
+
+  ionViewWillLeave() {
+    this.api.detenerSincronizacionTiempoReal();
+  }
+
+  ngOnDestroy() {
+    this.api.detenerSincronizacionTiempoReal();
+  }
+
+  trackByTarea(_index: number, tarea: Tarea): number {
+    return tarea.id;
+  }
+
+  // ===== SINCRONIZACIÓN EN TIEMPO REAL =====
+  alternarSyncTiempoReal(activo: boolean) {
+    this.syncTiempoReal = activo;
+    if (activo) {
+      this.activarSyncTiempoReal();
+      this.mostrarMensaje('Sincronización automática en tiempo real activada', 'success');
+    } else {
+      this.api.detenerSincronizacionTiempoReal();
+      this.mostrarMensaje('Sincronización en tiempo real pausada (modo manual)', 'medium');
+    }
+  }
+
+  private activarSyncTiempoReal() {
+    this.api.iniciarSincronizacionTiempoReal(
+      () => this.tareas,
+      async (enviadas) => {
+        await this.almacenamiento.guardarTareas(this.tareas);
+        this.mostrarMensaje(`Sync en tiempo real: ${enviadas} tarea(s) sincronizada(s)`, 'success');
+      }
+    );
   }
 
   // ===== AUTENTICACIÓN =====
   async cerrarSesion() {
+    this.api.detenerSincronizacionTiempoReal();
     await this.auth.cerrarSesion();
     this.tareas = [];
     this.limpiarFormulario();
@@ -76,7 +126,7 @@ export class Tab1Page {
   }
 
   get pendientesDeSincronizar(): number {
-    return this.tareas.filter(t => !t.sincronizada).length;
+    return this.tareas.filter((t) => !t.sincronizada).length;
   }
 
   // ===== CÁMARA =====
@@ -93,14 +143,16 @@ export class Tab1Page {
 
   // ===== AGREGAR / EDITAR =====
   async guardarTarea() {
-    if (this.nuevoTitulo.trim() === '') return;
+    const tituloLimpio = this.cifrado.sanitizarTexto(this.nuevoTitulo);
+    if (tituloLimpio === '') return;
+    const descripcionLimpia = this.cifrado.sanitizarTexto(this.nuevaDescripcion);
 
     if (this.editandoId !== null) {
       // Modo editar: actualizar la tarea existente
-      const tarea = this.tareas.find(t => t.id === this.editandoId);
+      const tarea = this.tareas.find((t) => t.id === this.editandoId);
       if (tarea) {
-        tarea.titulo = this.nuevoTitulo.trim();
-        tarea.descripcion = this.nuevaDescripcion.trim();
+        tarea.titulo = tituloLimpio;
+        tarea.descripcion = descripcionLimpia;
         tarea.foto = this.nuevaFoto ?? undefined;
         tarea.sincronizada = false; // Cambió, hay que volver a sincronizar
       }
@@ -117,20 +169,34 @@ export class Tab1Page {
 
       this.tareas.push({
         id: Date.now(),
-        titulo: this.nuevoTitulo.trim(),
-        descripcion: this.nuevaDescripcion.trim(),
+        titulo: tituloLimpio,
+        descripcion: descripcionLimpia,
         foto: this.nuevaFoto ?? undefined,
         ubicacion: ubicacion ?? undefined,
         fechaCreacion: new Date().toISOString(),
         sincronizada: false,
         origen: 'local',
+        datosAdicionales: {
+          prioridad: 'media',
+        },
       });
     }
 
     await this.almacenamiento.guardarTareas(this.tareas);
     this.limpiarFormulario();
-  }
 
+    // Si la sincronización en tiempo real está activa y hay conexión, sincronizar de inmediato
+    if (this.syncTiempoReal && this.api.estaEnLinea && this.api.sincronizacionTiempoRealActiva) {
+      try {
+        const enviadas = await this.api.sincronizarTareas(this.tareas);
+        if (enviadas > 0) {
+          await this.almacenamiento.guardarTareas(this.tareas);
+        }
+      } catch {
+        // Queda guardada localmente cifrada para sincronizar cuando vuelva la red
+      }
+    }
+  }
 
   editarTarea(tarea: Tarea) {
     this.editandoId = tarea.id;
@@ -139,14 +205,12 @@ export class Tab1Page {
     this.nuevaFoto = tarea.foto ?? null;
   }
 
-
   cancelarEdicion() {
     this.limpiarFormulario();
   }
 
-
   async eliminarTarea(id: number) {
-    this.tareas = this.tareas.filter(t => t.id !== id);
+    this.tareas = this.tareas.filter((t) => t.id !== id);
     if (this.editandoId === id) {
       this.limpiarFormulario();
     }
@@ -160,9 +224,23 @@ export class Tab1Page {
       const importadas = await this.api.importarTareas(5);
       this.tareas = [...this.tareas, ...importadas];
       await this.almacenamiento.guardarTareas(this.tareas);
-      this.mostrarMensaje(`Se importaron ${importadas.length} tareas desde la API`, 'success');
+      this.mostrarMensaje(`Se importaron ${importadas.length} tareas con metadatos desde la API`, 'success');
     } catch {
       this.mostrarMensaje('Error al importar tareas. Revisa tu conexión a internet.', 'danger');
+    } finally {
+      this.cargando = false;
+    }
+  }
+
+  async enriquecerTarea(tarea: Tarea) {
+    this.cargando = true;
+    try {
+      const datos = await this.api.obtenerDatosAdicionales(tarea.id);
+      tarea.datosAdicionales = datos;
+      await this.almacenamiento.guardarTareas(this.tareas);
+      this.mostrarMensaje(`Datos adicionales cargados (${datos.autorNombre})`, 'success');
+    } catch {
+      this.mostrarMensaje('No se pudieron obtener datos adicionales desde la API.', 'warning');
     } finally {
       this.cargando = false;
     }
@@ -178,7 +256,7 @@ export class Tab1Page {
         : 'Todas las tareas ya estaban sincronizadas';
       this.mostrarMensaje(mensaje, 'success');
     } catch {
-      this.mostrarMensaje('Error al sincronizar. Las tareas siguen guardadas en el dispositivo.', 'danger');
+      this.mostrarMensaje('Error al sincronizar. Las tareas siguen guardadas cifradas en el dispositivo.', 'danger');
     } finally {
       this.cargando = false;
     }

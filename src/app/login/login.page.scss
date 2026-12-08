@@ -1,6 +1,39 @@
 .login-contenedor {
   max-width: 420px;
-  margin: 40px auto 0;
+  margin: 28px auto 0;
+}
+
+.proveedor-badge {
+  margin-top: 8px;
+
+  ion-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+  }
+}
+
+.fortaleza-box {
+  margin: 10px 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(var(--ion-color-medium-rgb), 0.08);
+}
+
+.fortaleza-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+}
+
+.requisitos-lista {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.78rem;
+  color: var(--ion-color-medium-shade);
 }
 
 .error {

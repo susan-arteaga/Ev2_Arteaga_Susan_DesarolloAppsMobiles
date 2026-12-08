@@ -1,77 +1,90 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from './auth.service';
+import { FIREBASE_AUTH_PROVIDER } from './firebase-auth.adapter';
 import { PREFERENCES_PLUGIN } from './preferences.token';
+import { crearPreferencesMock } from './testing.helpers';
 
-/** Crea un almacenamiento simulado en memoria */
-export function crearPreferencesMock() {
-  const datos: Record<string, string> = {};
-  return {
-    datos,
-    get: vi.fn(async ({ key }: { key: string }) => ({ value: datos[key] ?? null })),
-    set: vi.fn(async ({ key, value }: { key: string; value: string }) => { datos[key] = value; }),
-    remove: vi.fn(async ({ key }: { key: string }) => { delete datos[key]; }),
-  };
-}
-
-describe('AuthService (autenticación de usuarios)', () => {
+describe('AuthService (autenticación robusta: PBKDF2, Firebase, fuerza bruta y TTL)', () => {
   let service: AuthService;
   let preferencesMock: ReturnType<typeof crearPreferencesMock>;
+  let firebaseMock: {
+    habilitado: boolean;
+    registrar: ReturnType<typeof vi.fn>;
+    iniciarSesion: ReturnType<typeof vi.fn>;
+    cerrarSesion: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     preferencesMock = crearPreferencesMock();
+    firebaseMock = {
+      habilitado: false,
+      registrar: vi.fn(),
+      iniciarSesion: vi.fn(),
+      cerrarSesion: vi.fn(),
+    };
     TestBed.configureTestingModule({
-      providers: [{ provide: PREFERENCES_PLUGIN, useValue: preferencesMock }],
+      providers: [
+        { provide: PREFERENCES_PLUGIN, useValue: preferencesMock },
+        { provide: FIREBASE_AUTH_PROVIDER, useValue: firebaseMock },
+      ],
     });
     service = TestBed.inject(AuthService);
   });
 
-  it('debe registrar un usuario e iniciar sesión automáticamente', async () => {
-    await service.registrar('Ana', '1234');
+  it('debe registrar un usuario con contraseña robusta e iniciar sesión automáticamente', async () => {
+    await service.registrar('Ana', 'Segura2026!');
 
     expect(service.usuarioActual).toBe('ana');
     expect(await service.estaAutenticado()).toBe(true);
+    expect(service.minutosRestantesSesion()).toBeGreaterThan(0);
   });
 
-  it('no debe guardar la contraseña en texto plano', async () => {
-    await service.registrar('ana', 'secreta');
+  it('debe almacenar el hash PBKDF2 y nunca guardar la contraseña en texto plano', async () => {
+    await service.registrar('ana', 'Secreta2026!');
 
-    expect(preferencesMock.datos['usuarios']).not.toContain('secreta');
+    expect(preferencesMock.datos['usuarios']).not.toContain('Secreta2026!');
+    expect(preferencesMock.datos['usuarios']).toContain('pbkdf2$100000$');
   });
 
   it('no debe permitir registrar un usuario repetido', async () => {
-    await service.registrar('ana', '1234');
+    await service.registrar('ana', 'Segura2026!');
 
-    await expect(service.registrar('ANA', '5678')).rejects.toThrow('ya existe');
+    await expect(service.registrar('ANA', 'OtraClave2026!')).rejects.toThrow('ya existe');
   });
 
-  it('debe validar el largo mínimo de usuario y contraseña', async () => {
-    await expect(service.registrar('ab', '1234')).rejects.toThrow('usuario');
-    await expect(service.registrar('ana', '12')).rejects.toThrow('contraseña');
+  it('debe validar el largo mínimo del usuario y la política de contraseña segura', async () => {
+    await expect(service.registrar('ab', 'Segura2026!')).rejects.toThrow('usuario');
+    await expect(service.registrar('ana', '1234')).rejects.toThrow('Contraseña débil');
+    await expect(service.registrar('ana', 'sinmayusculas1')).rejects.toThrow('Contraseña débil');
   });
 
   it('debe iniciar sesión con las credenciales correctas', async () => {
-    await service.registrar('ana', '1234');
+    await service.registrar('ana', 'Segura2026!');
     await service.cerrarSesion();
 
-    await service.iniciarSesion('ana', '1234');
+    await service.iniciarSesion('ana', 'Segura2026!');
 
     expect(service.usuarioActual).toBe('ana');
   });
 
-  it('debe rechazar una contraseña incorrecta', async () => {
-    await service.registrar('ana', '1234');
+  it('debe rechazar contraseña incorrecta y bloquear tras 5 intentos fallidos (fuerza bruta)', async () => {
+    await service.registrar('ana', 'Segura2026!');
     await service.cerrarSesion();
 
-    await expect(service.iniciarSesion('ana', 'mala')).rejects.toThrow('incorrectos');
-    expect(service.usuarioActual).toBeNull();
+    for (let i = 0; i < 5; i++) {
+      await expect(service.iniciarSesion('ana', 'MalaClave1!')).rejects.toThrow('incorrectos');
+    }
+
+    expect(service.estaBloqueado('ana')).toBe(true);
+    await expect(service.iniciarSesion('ana', 'Segura2026!')).rejects.toThrow('bloqueada');
   });
 
   it('debe rechazar un usuario que no existe', async () => {
-    await expect(service.iniciarSesion('nadie', '1234')).rejects.toThrow('incorrectos');
+    await expect(service.iniciarSesion('nadie', 'Segura2026!')).rejects.toThrow('incorrectos');
   });
 
-  it('debe cerrar la sesión', async () => {
-    await service.registrar('ana', '1234');
+  it('debe cerrar la sesión y eliminar el token', async () => {
+    await service.registrar('ana', 'Segura2026!');
 
     await service.cerrarSesion();
 
@@ -79,10 +92,33 @@ describe('AuthService (autenticación de usuarios)', () => {
     expect(preferencesMock.datos['sesion']).toBeUndefined();
   });
 
-  it('debe recuperar la sesión guardada al reabrir la app', async () => {
-    preferencesMock.datos['sesion'] = 'ana';
+  it('debe revocar automáticamente una sesión expirada al reabrir la app', async () => {
+    preferencesMock.datos['sesion'] = JSON.stringify({
+      usuario: 'ana',
+      proveedor: 'local-pbkdf2',
+      token: 'tok-expirado',
+      creadaEn: '2020-01-01T00:00:00.000Z',
+      expiraEn: '2020-01-01T08:00:00.000Z',
+    });
 
-    expect(await service.cargarSesion()).toBe('ana');
-    expect(await service.estaAutenticado()).toBe(true);
+    expect(await service.cargarSesion()).toBeNull();
+    expect(await service.estaAutenticado()).toBe(false);
+    expect(preferencesMock.datos['sesion']).toBeUndefined();
+  });
+
+  it('debe delegar registro e inicio de sesión a Firebase Authentication cuando está habilitado', async () => {
+    firebaseMock.habilitado = true;
+    firebaseMock.registrar.mockResolvedValue({
+      uid: 'uid-123',
+      email: 'susie@myapp.local',
+      token: 'firebase-jwt-token',
+    });
+
+    await service.registrar('susie', 'Segura2026!');
+
+    expect(service.proveedorActivo).toBe('firebase');
+    expect(firebaseMock.registrar).toHaveBeenCalledWith('susie@myapp.local', 'Segura2026!');
+    expect(service.sesionActual?.proveedor).toBe('firebase');
+    expect(service.usuarioActual).toBe('susie');
   });
 });
