@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonHeader, IonToolbar, IonTitle, IonContent,
@@ -32,6 +32,7 @@ export class Tab3Page {
   auth = inject(AuthService);
   almacenamiento = inject(AlmacenamientoService);
   private auditoria = inject(SeguridadAuditoriaService);
+  private cdr = inject(ChangeDetectorRef);
 
   reporteAuditoria: ReporteSeguridad | null = null;
   reportePentest: ReporteSeguridad | null = null;
@@ -46,19 +47,23 @@ export class Tab3Page {
 
   async ejecutarAuditoria() {
     this.ejecutando = true;
+    this.cdr.markForCheck();
     try {
       this.reporteAuditoria = await this.auditoria.ejecutarAuditoria();
     } finally {
       this.ejecutando = false;
+      this.cdr.markForCheck();
     }
   }
 
   async ejecutarPentest() {
     this.ejecutando = true;
+    this.cdr.markForCheck();
     try {
       this.reportePentest = await this.auditoria.ejecutarPruebasPenetracion();
     } finally {
       this.ejecutando = false;
+      this.cdr.markForCheck();
     }
   }
 

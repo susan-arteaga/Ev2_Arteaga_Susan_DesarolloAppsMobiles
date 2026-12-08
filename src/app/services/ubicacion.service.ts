@@ -23,7 +23,7 @@ export class UbicacionService {
       try {
         const posicion = await this.geolocation.getCurrentPosition({
           enableHighAccuracy: true,
-          timeout: 3000,
+          timeout: 8000,
           maximumAge: 60000,
         });
 

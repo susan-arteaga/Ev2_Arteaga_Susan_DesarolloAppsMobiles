@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -35,6 +35,7 @@ import { ApiTareasService } from '../services/api-tareas.service';
 export class Tab2Page {
   private diagnostico = inject(DiagnosticoService);
   api = inject(ApiTareasService);
+  private cdr = inject(ChangeDetectorRef);
 
   entorno: InfoEntorno = this.diagnostico.obtenerInfoEntorno();
   metricas: MetricaRendimiento[] = [];
@@ -57,6 +58,7 @@ export class Tab2Page {
     this.entorno = this.diagnostico.obtenerInfoEntorno();
     this.metricas = this.diagnostico.obtenerMetricas();
     this.logs = this.diagnostico.obtenerLogs(this.filtroNivel);
+    this.cdr.markForCheck();
   }
 
   cambiarFiltro(valor: string | number | undefined) {

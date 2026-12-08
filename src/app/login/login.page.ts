@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import {
@@ -26,6 +26,7 @@ export class LoginPage {
   auth = inject(AuthService);
   private cifrado = inject(CifradoService);
   private navCtrl = inject(NavController);
+  private cdr = inject(ChangeDetectorRef);
 
   modoRegistro = false;  // false = iniciar sesión, true = crear cuenta
   usuario = '';
@@ -92,6 +93,7 @@ export class LoginPage {
       this.error = e instanceof Error ? e.message : 'Ocurrió un error';
     } finally {
       this.cargando = false;
+      this.cdr.markForCheck();
     }
   }
 }

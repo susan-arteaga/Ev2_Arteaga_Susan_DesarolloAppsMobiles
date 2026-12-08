@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import {
@@ -46,6 +46,7 @@ export class Tab1Page implements OnDestroy {
   private toastCtrl = inject(ToastController);
   auth = inject(AuthService);
   private navCtrl = inject(NavController);
+  private cdr = inject(ChangeDetectorRef);
 
   // Estado de la página
   tareas: Tarea[] = [];
@@ -79,6 +80,7 @@ export class Tab1Page implements OnDestroy {
     if (this.syncTiempoReal) {
       this.activarSyncTiempoReal();
     }
+    this.cdr.markForCheck();
   }
 
   ionViewWillLeave() {
@@ -111,6 +113,7 @@ export class Tab1Page implements OnDestroy {
       async (enviadas) => {
         await this.almacenamiento.guardarTareas(this.tareas);
         this.mostrarMensaje(`Sync en tiempo real: ${enviadas} tarea(s) sincronizada(s)`, 'success');
+        this.cdr.markForCheck();
       }
     );
   }
@@ -121,6 +124,7 @@ export class Tab1Page implements OnDestroy {
     await this.auth.cerrarSesion();
     this.tareas = [];
     this.limpiarFormulario();
+    this.cdr.markForCheck();
     // navigateRoot limpia el historial: no se puede volver a las tareas con "atrás"
     await this.navCtrl.navigateRoot('/login');
   }
@@ -134,6 +138,7 @@ export class Tab1Page implements OnDestroy {
     const foto = await this.camaraService.tomarFoto();
     if (foto) {
       this.nuevaFoto = foto;
+      this.cdr.markForCheck();
     }
   }
 
@@ -160,6 +165,7 @@ export class Tab1Page implements OnDestroy {
     } else {
       // Modo agregar: se obtiene la ubicación GPS al crear la tarea
       this.cargando = true;
+      this.cdr.markForCheck();
       const ubicacion: Ubicacion | null = await this.ubicacionService.obtenerUbicacion();
       this.cargando = false;
 
@@ -184,6 +190,7 @@ export class Tab1Page implements OnDestroy {
 
     await this.almacenamiento.guardarTareas(this.tareas);
     this.limpiarFormulario();
+    this.cdr.markForCheck();
 
     // Si la sincronización en tiempo real está activa y hay conexión, sincronizar de inmediato
     if (this.syncTiempoReal && this.api.estaEnLinea && this.api.sincronizacionTiempoRealActiva) {
@@ -194,6 +201,8 @@ export class Tab1Page implements OnDestroy {
         }
       } catch {
         // Queda guardada localmente cifrada para sincronizar cuando vuelva la red
+      } finally {
+        this.cdr.markForCheck();
       }
     }
   }
@@ -220,6 +229,7 @@ export class Tab1Page implements OnDestroy {
   // ===== API EXTERNA =====
   async importarTareas() {
     this.cargando = true;
+    this.cdr.markForCheck();
     try {
       const importadas = await this.api.importarTareas(5);
       this.tareas = [...this.tareas, ...importadas];
@@ -229,11 +239,13 @@ export class Tab1Page implements OnDestroy {
       this.mostrarMensaje('Error al importar tareas. Revisa tu conexión a internet.', 'danger');
     } finally {
       this.cargando = false;
+      this.cdr.markForCheck();
     }
   }
 
   async enriquecerTarea(tarea: Tarea) {
     this.cargando = true;
+    this.cdr.markForCheck();
     try {
       const datos = await this.api.obtenerDatosAdicionales(tarea.id);
       tarea.datosAdicionales = datos;
@@ -243,11 +255,13 @@ export class Tab1Page implements OnDestroy {
       this.mostrarMensaje('No se pudieron obtener datos adicionales desde la API.', 'warning');
     } finally {
       this.cargando = false;
+      this.cdr.markForCheck();
     }
   }
 
   async sincronizarTareas() {
     this.cargando = true;
+    this.cdr.markForCheck();
     try {
       const enviadas = await this.api.sincronizarTareas(this.tareas);
       await this.almacenamiento.guardarTareas(this.tareas);
@@ -259,6 +273,7 @@ export class Tab1Page implements OnDestroy {
       this.mostrarMensaje('Error al sincronizar. Las tareas siguen guardadas cifradas en el dispositivo.', 'danger');
     } finally {
       this.cargando = false;
+      this.cdr.markForCheck();
     }
   }
 

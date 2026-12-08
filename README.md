@@ -127,7 +127,11 @@ myApp/
 - **Escenarios cubiertos:** Permisos concedidos/denegados de cámara y GPS, coordenadas GPS inyectadas (`setGeoLocation`), pérdida y recuperación de conectividad (modo offline/online en `Tab2`), y tamaños de pantalla móviles.
 
 ### 6.2 Técnicas de Depuración y Optimización de Rendimiento
-- **Depuración Remota en Emulador:** Inspección del WebView mediante `chrome://inspect/#devices` (Chrome DevTools) y registro nativo con `adb logcat | findstr Capacitor`.
+- **Depuración Remota en Emulador:** Inspección del WebView mediante `chrome://inspect/#devices` (Chrome DevTools Protocol vía `adb forward`) y registro nativo con `adb logcat | findstr Capacitor`.
+- **Errores reales detectados y resueltos durante la depuración en el emulador Android (`Medium_Phone_API_37.0`):**
+  1. **Resolución automática de JDK 21 en Gradle:** Los plugins de Capacitor 8 requerían toolchain Java 21; se integró `org.gradle.toolchains.foojay-resolver-convention` en `android/settings.gradle` logrando compilación exitosa (`BUILD SUCCESSFUL`).
+  2. **Reactividad en modo *zoneless* de Angular 22:** Al ejecutar operaciones `async/await` (auditoría, pentest, importación API) en WebView Android sin `zone.js`, los indicadores de carga no se actualizaban hasta un nuevo evento; se corrigió incorporando `ChangeDetectorRef.markForCheck()` tras cada operación asíncrona en `LoginPage`, `Tab1Page`, `Tab2Page` y `Tab3Page`.
+  3. **Timeout de GPS en arranque frío del emulador:** La consola de diagnóstico (`Tab2`) registró `Could not obtain location in time`; se amplió el tiempo de espera en `UbicacionService` de 3 s a 8 s.
 - **Panel de Diagnóstico Integrado (`Tab2Page` + `DiagnosticoService`):**
   - Mide latencia exacta (`performance.now()`) de cámara, GPS, cifrado AES-256-GCM, PBKDF2 y peticiones API (promedio y máximo en ms).
   - Consola de eventos en vivo con filtros (`todos`, `info`, `security`, `error`) y simulador de conectividad offline/online.
@@ -172,7 +176,37 @@ Archivo: [`e2e/appium/tareas.e2e.ts`](e2e/appium/tareas.e2e.ts) · Configuració
 
 ---
 
-## 8. Comandos de Ejecución y Verificación
+## 8. Evidencia Visual en Emulador Android (`Medium_Phone_API_37.0`)
+
+Todas las capturas fueron obtenidas directamente desde la APK compilada (`app-debug.apk`) ejecutándose en el emulador Android `Medium_Phone_API_37.0`:
+
+### 8.1 Autenticación Segura y Fortaleza de Contraseña (`/login`)
+<p align="center">
+  <img src="screenshots-u3/01-login.png" alt="Pantalla de inicio de sesión seguro" width="280" />
+  <img src="screenshots-u3/02-registro-fortaleza.png" alt="Registro con medidor de fortaleza de contraseña" width="280" />
+</p>
+
+### 8.2 Gestión de Tareas Cifradas, Sincronización en Tiempo Real y Datos Adicionales de API (`Tab 1`)
+<p align="center">
+  <img src="screenshots-u3/03-tareas-estado-sync.png" alt="Estado AES-256, En línea y sincronización en tiempo real" width="280" />
+  <img src="screenshots-u3/05-tareas-api-enriquecidas.png" alt="Tareas importadas y enriquecidas con metadatos desde API" width="280" />
+</p>
+
+### 8.3 Diagnóstico de Emulador, Métricas de Rendimiento y Consola de Depuración (`Tab 2`)
+<p align="center">
+  <img src="screenshots-u3/06-diagnostico-metricas.png" alt="Entorno Android Capacitor y métricas de rendimiento en ms" width="280" />
+  <img src="screenshots-u3/07-diagnostico-consola.png" alt="Consola de depuración en vivo en emulador Android" width="280" />
+</p>
+
+### 8.4 Auditoría de Seguridad (100 % · 8/8) y Pruebas de Penetración (100 % · 4/4) (`Tab 3`)
+<p align="center">
+  <img src="screenshots-u3/08-seguridad-auditoria.png" alt="Auditoría de seguridad 8 de 8 aprobada en Android" width="280" />
+  <img src="screenshots-u3/09-seguridad-pentest.png" alt="Pruebas de penetración 4 de 4 mitigadas en Android" width="280" />
+</p>
+
+---
+
+## 9. Comandos de Ejecución y Verificación
 
 ```bash
 # 1. Instalar dependencias
